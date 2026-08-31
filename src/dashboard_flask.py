@@ -16,16 +16,21 @@ def load_metrics():
         try:
             with open(metrics_file, 'r') as f:
                 data = json.load(f)
-                # Handle both array and object formats
-                if isinstance(data, list):
-                    metrics_list = data
-                elif isinstance(data, dict) and 'value' in data:
+                # Handle a few possible shapes: a plain metrics dict (what
+                # train_model.py actually writes), a list of metrics dicts
+                # (e.g. one per training run), or a dict wrapping a list.
+                if isinstance(data, dict) and 'value' in data:
                     metrics_list = data['value']
+                elif isinstance(data, list):
+                    metrics_list = data
+                elif isinstance(data, dict) and 'accuracy' in data:
+                    metrics_list = [data]
                 else:
                     metrics_list = []
-                
+
                 if metrics_list:
                     current = metrics_list[-1]  # Most recent metrics
+                    current.setdefault('timestamp', datetime.now().strftime('%Y-%m-%d %H:%M:%S'))
                     history = metrics_list
                     return current, history
         except (json.JSONDecodeError, KeyError, IndexError):

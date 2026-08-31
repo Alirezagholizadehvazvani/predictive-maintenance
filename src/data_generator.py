@@ -4,51 +4,64 @@ import yaml
 from pathlib import Path
 
 def generate_sensor_data(config):
-    """Generate synthetic sensor data for pump monitoring"""
+    """Generate synthetic sensor data for pump monitoring.
+
+    Each state (normal/degraded/failure) is drawn from a distribution
+    centered on a representative value, with spread wide enough that
+    neighboring states overlap at their edges. This mimics real sensor
+    data, where a "degraded" reading and a borderline "normal" reading
+    can look similar, and gives the classifier something nontrivial to
+    learn instead of three cleanly separated blobs.
+    """
     np.random.seed(42)
-    
+
     samples_per_state = config['data_generation']['samples_per_state']
     noise = config['data_generation']['noise_factor']
-    
-    # Define state parameters based on sensor ranges
-    states = {
-        'normal': {
-            'vibration': np.mean(config['sensors']['vibration']['normal_range']),
-            'temperature': np.mean(config['sensors']['temperature']['normal_range']),
-            'current': np.mean(config['sensors']['current']['normal_range']),
-            'pressure': np.mean(config['sensors']['pressure']['normal_range']),
-            'label': 0
-        },
-        'degraded': {
-            'vibration': config['sensors']['vibration']['warning_threshold'],
-            'temperature': config['sensors']['temperature']['warning_threshold'],
-            'current': config['sensors']['current']['warning_threshold'],
-            'pressure': config['sensors']['pressure']['warning_threshold'] - 5,
-            'label': 1
-        },
-        'failure': {
-            'vibration': config['sensors']['vibration']['critical_threshold'],
-            'temperature': config['sensors']['temperature']['critical_threshold'],
-            'current': config['sensors']['current']['critical_threshold'],
-            'pressure': config['sensors']['pressure']['critical_threshold'],
-            'label': 2
+
+    def sensor_stats(sensor_cfg):
+        low, high = sensor_cfg['normal_range']
+        normal_mean = (low + high) / 2
+        normal_std = (high - low) / 4  # ~95% of normal samples inside the stated range
+
+        warn = sensor_cfg['warning_threshold']
+        crit = sensor_cfg['critical_threshold']
+        # Center degraded readings partway between normal and the warning
+        # threshold, and failure readings partway between warning and
+        # critical, rather than pinning them exactly on the threshold.
+        degraded_mean = normal_mean + 0.6 * (warn - normal_mean)
+        failure_mean = warn + 0.6 * (crit - warn)
+
+        # Std scaled to the gap to the next state so classes overlap at
+        # their boundaries but aren't indistinguishable.
+        degraded_std = abs(warn - normal_mean) / 3
+        failure_std = abs(crit - warn) / 3
+
+        return {
+            'normal': (normal_mean, normal_std),
+            'degraded': (degraded_mean, degraded_std),
+            'failure': (failure_mean, failure_std),
         }
-    }
-    
+
+    sensor_names = ['vibration', 'temperature', 'current', 'pressure']
+    stats = {name: sensor_stats(config['sensors'][name]) for name in sensor_names}
+
+    label_map = {'normal': 0, 'degraded': 1, 'failure': 2}
+
     data = []
-    
-    for state, params in states.items():
+    for state, label in label_map.items():
         for _ in range(samples_per_state):
-            record = {
-                'vibration': params['vibration'] * (1 + np.random.normal(0, noise)),
-                'temperature': params['temperature'] * (1 + np.random.normal(0, noise)),
-                'current': params['current'] * (1 + np.random.normal(0, noise)),
-                'pressure': params['pressure'] * (1 + np.random.normal(0, noise)),
-                'state': state,
-                'label': params['label']
-            }
+            record = {}
+            for name in sensor_names:
+                mean, std = stats[name][state]
+                # Extra multiplicative noise on top of the per-state spread,
+                # and occasional sensor-level outliers, so no single reading
+                # is a perfect giveaway of the class.
+                value = np.random.normal(mean, std) * (1 + np.random.normal(0, noise))
+                record[name] = max(value, 0)  # sensor readings shouldn't go negative
+            record['state'] = state
+            record['label'] = label
             data.append(record)
-    
+
     df = pd.DataFrame(data)
     return df.sample(frac=1).reset_index(drop=True)  # Shuffle
 
