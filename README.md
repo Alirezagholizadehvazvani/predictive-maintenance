@@ -43,7 +43,7 @@ python convert_predictions.py
 ```bash
 python src/dashboard_flask.py
 ```
-Then open `http://127.0.0.1:5000` in your browser.
+Then open `http://127.0.0.1:5050` in your browser.
 
 ### Run the Streamlit dashboard (alternative)
 ```bash
