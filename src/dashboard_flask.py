@@ -1,10 +1,10 @@
-﻿from flask import Flask, render_template, jsonify
+from flask import Flask, render_template, jsonify
 import json
 import os
 from datetime import datetime
 from pathlib import Path
 
-# File is in src/, so go up one level to Synthetic/
+# File is in src/, so go up one level to the project root
 BASE_DIR = Path(__file__).parent.parent
 
 app = Flask(__name__, template_folder=BASE_DIR / 'templates')
@@ -95,4 +95,5 @@ def api_predictions():
     return jsonify(limited_predictions)
 
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5050)
+    # set FLASK_DEBUG=1 for the debugger; never expose it on 0.0.0.0
+    app.run(debug=os.environ.get('FLASK_DEBUG') == '1', host='127.0.0.1', port=5050)

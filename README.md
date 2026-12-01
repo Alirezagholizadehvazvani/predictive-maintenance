@@ -2,7 +2,7 @@
 
 An end-to-end machine learning pipeline for predictive maintenance: synthetic sensor data generation, a Random Forest classifier, and a real-time monitoring dashboard (Flask or Streamlit).
 
-**Note on the data:** the training data is synthetically generated (`src/data_generator.py`), not real sensor readings. This project is a demonstration of the ML/dashboard pipeline end to end, not a validated model for a real machine — see [Model Performance](#model-performance) below for what that implies about the accuracy numbers.
+**Note on the data:** the training data is synthetically generated (`src/data_generator.py`), not real sensor readings. This project is a demonstration of the ML/dashboard pipeline end to end, not a validated model for a real machine. See [Model Performance](#model-performance) below for what that implies about the accuracy numbers.
 
 ## Features
 
@@ -55,9 +55,9 @@ streamlit run src/dashboard.py
 - **Algorithm**: Random Forest Classifier
 - **Features**: Vibration, Temperature, Current, Pressure
 - **States**: Normal (0), Degraded (1), Failure (2)
-- **Accuracy**: ~96% on a held-out test split of the synthetic data (exact number varies slightly by run — see `data/processed/metrics.json` after training)
+- **Accuracy**: ~96% on a held-out test split of the synthetic data (exact number varies slightly by run; see `data/processed/metrics.json` after training)
 
-The synthetic data generator draws each state (normal/degraded/failure) from overlapping distributions rather than fixed, cleanly-separated values, so this accuracy reflects a nontrivial classification problem rather than a lookup. It's still synthetic data, though — it hasn't been validated against real equipment sensor readings, and a production version of this would need real historical failure data, time-series/rolling features (not just point-in-time readings), and a temporal (not random) train/test split so the model is evaluated on data that comes *after* what it trained on.
+The synthetic data generator draws each state (normal/degraded/failure) from overlapping distributions rather than fixed, cleanly-separated values, so this accuracy reflects a nontrivial classification problem rather than a lookup. It's still synthetic data, though. It hasn't been validated against real equipment sensor readings, and a production version of this would need real historical failure data, time-series/rolling features (not just point-in-time readings), and a temporal (not random) train/test split so the model is evaluated on data that comes *after* what it trained on.
 
 ## Project Structure
 
